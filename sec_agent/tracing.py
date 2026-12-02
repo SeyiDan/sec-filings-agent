@@ -2,7 +2,7 @@
 
 A trace file answers "what did the agent do, how long did it take, what did it cost, and
 where did it fail" without any external service. Spans nest via a parent id, so a single
-patient run shows its tool calls and model calls underneath it.
+question run shows its tool calls and model calls underneath it.
 """
 
 from __future__ import annotations

@@ -17,12 +17,18 @@ from typing import Any
 
 from .llm import LLMBackend
 
-NUM_RE = re.compile(r"-?\(?\$?\s?\d[\d,]*\.?\d*\)?")
+# A minus sign counts only when it is not between two numbers, so "2022-2023" is two numbers, not 2022 and -2023.
+NUM_RE = re.compile(r"(?<![\d.])-?\(?\$?\s?\d[\d,]*\.?\d*\)?")
+YEAR_RE = re.compile(r"(19|20)\d\d")
 
 
-def parse_numbers(text: str) -> list[float]:
+def parse_numbers(text: str, skip_years: bool = False, keep: float | None = None) -> list[float]:
+    """Numbers in the text. With skip_years, bare four-digit years (1900-2099, no $ or decimals) are
+    left out, except one equal to `keep`."""
     out = []
     for m in NUM_RE.findall(text or ""):
+        if skip_years and YEAR_RE.fullmatch(m.strip()) and float(m.strip()) != keep:
+            continue
         neg = m.strip().startswith("-") or (m.strip().startswith("(") and m.strip().endswith(")"))
         digits = re.sub(r"[^\d.]", "", m)
         if not digits or digits == ".":
@@ -45,7 +51,13 @@ def single_reference_number(answer: str) -> float | None:
 
 
 def numeric_match(reference: float, answer: str, rel_tol: float = 0.01) -> bool:
-    for n in parse_numbers(answer):
+    """True if a number in the answer is within rel_tol of the reference, allowing unit scale changes.
+
+    Years such as "FY2019" are ignored unless they equal the reference exactly, so a year in the
+    text cannot match a figure by accident.
+    """
+    nums = parse_numbers(answer, skip_years=True, keep=reference)
+    for n in nums:
         for scale in (1, 1e3, 1e-3, 1e6, 1e-6, 100, 0.01):
             cand = n * scale
             if reference == 0:

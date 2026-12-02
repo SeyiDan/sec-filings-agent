@@ -122,7 +122,10 @@ class AnalystSession:
             filing = self.store.get(doc_name)
         except FileNotFoundError:
             return _text(f"No filing named {doc_name}.", is_error=True)
-        page = int(page)
+        try:
+            page = int(page)
+        except (TypeError, ValueError):
+            return _text(f"Page must be a whole number, got {page!r}.", is_error=True)
         if not 0 <= page < len(filing.pages):
             return _text(f"Page {page} out of range; {doc_name} has pages 0-{len(filing.pages) - 1}.", is_error=True)
         self.pages_read.add((doc_name, page))

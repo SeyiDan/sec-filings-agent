@@ -96,6 +96,9 @@ Anthropic list prices. The full run (600 answers plus 600 judge calls) cost abou
 - **The citation check catches real problems.** It dropped citations of unread pages in 30 of 150 Haiku
   answers and in 8 of 150 Sonnet answers.
 
+All p-values above are exact McNemar tests from `python scripts/significance.py runs/full`; the output for
+this run is in [`runs/full/significance.md`](runs/full/significance.md).
+
 ### Limits, stated plainly
 
 - **Memorization.** FinanceBench (2023) uses public 2015–2023 filings, and current models have clearly seen
@@ -120,7 +123,8 @@ python scripts/download_data.py                    # FinanceBench questions + 84
 python -m sec_agent.agent "What is 3M's FY2018 capital expenditure in USD millions?" --model haiku
 python -m sec_agent.evaluate --systems agent-haiku --limit 12 --out runs/smoke     # quick check
 python -m sec_agent.evaluate --systems agent-haiku,agent-sonnet,closed-book,oracle-page --out runs/full
-pytest -q                                          # 33 unit tests; no PDFs, data or login needed
+python scripts/significance.py runs/full           # paired significance tests from saved answers
+pytest -q                                          # 47 unit tests; no PDFs, data or login needed
 ```
 
 The eval writes each answer as soon as it is graded. Re-running with the same `--out` resumes where it
@@ -137,9 +141,12 @@ sec_agent/
   evaluate.py    eval harness: four setups, resume, summary tables
   llm.py         Agent SDK backend with retries; fake backend for tests
   tracing.py     JSONL span tracing
-scripts/download_data.py
+scripts/download_data.py     fetches the FinanceBench questions and PDFs
+scripts/significance.py      paired McNemar tests between setups
 tests/test_core.py
 runs/full/       results of the 150-question run
+runs/smoke/      the 12-question test run done first; every setup, even closed-book, scored 12/12,
+                 which is how the memorization was found
 ```
 
 ## Data
@@ -147,3 +154,5 @@ runs/full/       results of the 150-question run
 FinanceBench by Patronus AI ([paper](https://arxiv.org/abs/2311.11944),
 [repo](https://github.com/patronus-ai/financebench)). The data is downloaded by the script and is not
 included in this repository.
+
+Built with Claude Code.

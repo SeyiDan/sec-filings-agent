@@ -145,6 +145,7 @@ def summarize(questions: list[dict[str, Any]], preds: dict[str, dict]) -> dict[s
     answered = [r for r in recs if r["status"] == "answered"]
     not_found = sum(1 for r in recs if r["status"] == "not_found")
     errors = sum(1 for r in recs if r["status"] == "error" or r.get("error"))
+    judge_errors = sum(1 for r in recs if r.get("judge_correct") is None)  # counted as wrong in accuracy
     wrong_answered = sum(1 for r in answered if r["judge_correct"] is False)
     by_type = {}
     for t in sorted({r["question_type"] for r in recs}):
@@ -163,6 +164,7 @@ def summarize(questions: list[dict[str, Any]], preds: dict[str, dict]) -> dict[s
         "not_found_rate": not_found / n if n else 0.0,
         "confidently_wrong_rate": wrong_answered / n if n else 0.0,
         "errors": errors,
+        "judge_errors": judge_errors,
         "accuracy_by_type": by_type,
         "numeric_questions": len(num),
         "numeric_accuracy": (sum(1 for r in num if r["numeric_correct"]) / len(num)) if num else None,
@@ -199,6 +201,10 @@ def render(res: dict[str, Any]) -> str:
         if m["judge_numeric_agreement"] is not None:
             lines.append(f"- {name}: {m['judge_numeric_agreement']:.1%} of {m['numeric_questions']} numeric questions "
                          f"(numeric-check accuracy {m['numeric_accuracy']:.1%})")
+    for name, m in res["systems"].items():
+        if m.get("judge_errors"):
+            lines.append(f"- {name}: {m['judge_errors']} answers could not be graded (judge call failed); "
+                         "they count as wrong above. Re-run with the same --out to grade them.")
     lines += ["", "Cost is the API-equivalent cost the Claude Agent SDK reports (Anthropic list prices), "
                   "excluding the judge."]
     return "\n".join(lines) + "\n"

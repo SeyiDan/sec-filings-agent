@@ -153,3 +153,35 @@ def test_summarize_rates():
     assert m["accuracy"] == 0.5 and m["not_found_rate"] == 0.25 and m["confidently_wrong_rate"] == 0.25
     assert m["accuracy_when_answered"] == pytest.approx(2 / 3)
     assert m["judge_numeric_agreement"] == 0.5 and m["read_evidence_page_rate"] == 0.75
+
+
+# --- fixes from the code review ---------------------------------------------
+
+@pytest.mark.parametrize("expr,val", [("(1,577 - 1,373) / 1,373 * 100", 14.857975), ("max(1,234)", 234),
+                                      ("max(1, 1,577)", 1577), ("1,577,000 + 1", 1577001)])
+def test_calculate_commas(expr, val):
+    assert calculate(expr) == pytest.approx(val, rel=1e-6)
+
+
+@pytest.mark.parametrize("expr", ["((((10**100)**100)**100)**100)%7", "10**200", "log(0)", "sqrt(-1)", "min()",
+                                  "round(1, 2, 3)", "(-8)**0.5"])
+def test_calculate_large_or_invalid_raise_calc_error(expr):
+    with pytest.raises(CalcError):
+        calculate(expr)
+
+
+def test_read_page_rejects_non_numeric_page(session):
+    assert session.read_page("ACME_2018_10K", "two")["is_error"]
+
+
+def test_numeric_match_ignores_years_and_ranges():
+    assert numeric_match(2000, "In FY2019 it was unknown") is False
+    assert numeric_match(20, "FY2019 margin was 35%") is False
+    assert numeric_match(2022, "in 2022") is True
+    assert parse_numbers("2022-2023") == [2022.0, 2023.0]
+
+
+def test_summarize_counts_judge_errors():
+    qs = [{"financebench_id": "0"}]
+    preds = {"0": dict(question_type="t", latency_ms=1, status="answered", judge_correct=None, numeric_correct=None)}
+    assert summarize(qs, preds)["judge_errors"] == 1
