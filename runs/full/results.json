@@ -1,0 +1,105 @@
+{
+ "run_at": "2026-12-02 15:25",
+ "n_questions": 150,
+ "sampled": false,
+ "seed": 3,
+ "types": [
+  "domain-relevant",
+  "metrics-generated",
+  "novel-generated"
+ ],
+ "systems": {
+  "agent-haiku": {
+   "n": 150,
+   "accuracy": 0.8533333333333334,
+   "answered_rate": 0.96,
+   "accuracy_when_answered": 0.8888888888888888,
+   "not_found_rate": 0.04,
+   "confidently_wrong_rate": 0.10666666666666667,
+   "errors": 0,
+   "accuracy_by_type": {
+    "domain-relevant": 0.82,
+    "metrics-generated": 0.96,
+    "novel-generated": 0.78
+   },
+   "numeric_questions": 52,
+   "numeric_accuracy": 0.9230769230769231,
+   "judge_numeric_agreement": 0.9807692307692307,
+   "read_evidence_page_rate": 0.76,
+   "read_evidence_doc_rate": 0.9133333333333333,
+   "avg_tool_calls": 5.98,
+   "cost_usd_per_question": 0.0018916450666666665,
+   "latency_s_p50": 14.683352900086902,
+   "judge_cost_usd": 0.913214
+  },
+  "agent-sonnet": {
+   "n": 150,
+   "accuracy": 0.92,
+   "answered_rate": 0.9933333333333333,
+   "accuracy_when_answered": 0.9261744966442953,
+   "not_found_rate": 0.006666666666666667,
+   "confidently_wrong_rate": 0.07333333333333333,
+   "errors": 0,
+   "accuracy_by_type": {
+    "domain-relevant": 0.9,
+    "metrics-generated": 0.98,
+    "novel-generated": 0.88
+   },
+   "numeric_questions": 52,
+   "numeric_accuracy": 0.9615384615384616,
+   "judge_numeric_agreement": 1.0,
+   "read_evidence_page_rate": 0.88,
+   "read_evidence_doc_rate": 0.9866666666666667,
+   "avg_tool_calls": 6.226666666666667,
+   "cost_usd_per_question": 0.03508902466666666,
+   "latency_s_p50": 12.405565200024284,
+   "judge_cost_usd": 0.9471040000000001
+  },
+  "closed-book": {
+   "n": 150,
+   "accuracy": 0.8333333333333334,
+   "answered_rate": 0.9666666666666667,
+   "accuracy_when_answered": 0.8620689655172413,
+   "not_found_rate": 0.03333333333333333,
+   "confidently_wrong_rate": 0.13333333333333333,
+   "errors": 0,
+   "accuracy_by_type": {
+    "domain-relevant": 0.88,
+    "metrics-generated": 0.98,
+    "novel-generated": 0.64
+   },
+   "numeric_questions": 52,
+   "numeric_accuracy": 0.9615384615384616,
+   "judge_numeric_agreement": 1.0,
+   "read_evidence_page_rate": null,
+   "read_evidence_doc_rate": null,
+   "avg_tool_calls": 0.0,
+   "cost_usd_per_question": 0.007414514666666667,
+   "latency_s_p50": 7.083438000059687,
+   "judge_cost_usd": 0.89042
+  },
+  "oracle-page": {
+   "n": 150,
+   "accuracy": 0.94,
+   "answered_rate": 1.0,
+   "accuracy_when_answered": 0.94,
+   "not_found_rate": 0.0,
+   "confidently_wrong_rate": 0.06,
+   "errors": 0,
+   "accuracy_by_type": {
+    "domain-relevant": 0.9,
+    "metrics-generated": 0.98,
+    "novel-generated": 0.94
+   },
+   "numeric_questions": 52,
+   "numeric_accuracy": 0.9615384615384616,
+   "judge_numeric_agreement": 1.0,
+   "read_evidence_page_rate": null,
+   "read_evidence_doc_rate": null,
+   "avg_tool_calls": 0.0,
+   "cost_usd_per_question": 0.011855763333333333,
+   "latency_s_p50": 6.229366399929859,
+   "judge_cost_usd": 0.876566
+  }
+ }
+}
