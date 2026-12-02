@@ -76,7 +76,9 @@ Anthropic list prices. The full run (600 answers plus 600 judge calls) cost abou
 
 ### What the numbers say
 
-- **The Sonnet agent beats Sonnet answering from memory: 92.0% vs 83.3%.** On the same questions, the agent
+- **Reading the filings beats answering from memory: 92.0% vs 83.3%.** Both setups use the same model (Claude
+  Sonnet 5.5). The only difference is that the agent can search and read the filings, while the closed-book
+  setup answers from what the model remembers. On the same questions, the agent
   was right on 14 that closed-book got wrong, and closed-book was right on 1 that the agent got wrong (exact
   McNemar test, p = 0.001). The gap is largest on the "novel-generated" questions (88% vs 64%). These need a
   specific detail from a specific filing, such as a segment figure, a guidance change or a footnote.
