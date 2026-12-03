@@ -185,3 +185,12 @@ def test_summarize_counts_judge_errors():
     qs = [{"financebench_id": "0"}]
     preds = {"0": dict(question_type="t", latency_ms=1, status="answered", judge_correct=None, numeric_correct=None)}
     assert summarize(qs, preds)["judge_errors"] == 1
+
+
+def test_question_text_adds_company_only_when_missing():
+    from sec_agent.evaluate import question_text
+    assert question_text({"question": "What drove SG&A in FY2023?", "company": "Ulta Beauty"}).endswith(
+        "(Company: Ulta Beauty)")
+    for q, c in [("Is JnJ high growth?", "Johnson & Johnson"), ("Coca Cola's COGS?", "Coca-Cola"),
+                 ("Does AMEX grow?", "American Express"), ("3M capex?", "3M")]:
+        assert question_text({"question": q, "company": c}) == q

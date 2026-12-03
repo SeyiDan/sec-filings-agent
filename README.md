@@ -45,6 +45,9 @@ Four setups answer the same 150 questions:
 | `closed-book` | Sonnet with no documents, so it answers from memory |
 | `oracle-page` | Sonnet given the exact evidence pages: an upper bound for the reading step |
 
+Every setup gets the question text as written. Three FinanceBench questions never name the company (Best
+Buy, Foot Locker and Ulta Beauty questions); for those, the eval adds the company in a line after the question.
+
 **Grading:**
 - Claude Sonnet 5.5 acts as an LLM judge. It compares each answer with FinanceBench's reference answer and
   the analyst's justification.
@@ -56,44 +59,45 @@ Four setups answer the same 150 questions:
 
 | Setup | Accuracy | Confidently wrong | Said "not found" | Read the gold evidence page | Cost / question | Latency p50 |
 |---|---|---|---|---|---|---|
-| agent-haiku | 85.3% | 10.7% | 4.0% | 76.0% | $0.0019 | 14.7 s |
-| **agent-sonnet** | **92.0%** | **7.3%** | 0.7% | 88.0% | $0.0351 | 12.4 s |
-| closed-book (Sonnet, no documents) | 83.3% | 13.3% | 3.3% | n/a | $0.0074 | 7.1 s |
-| oracle-page (Sonnet, given the page) | 94.0% | 6.0% | 0.0% | n/a | $0.0119 | 6.2 s |
+| agent-haiku | 86.0% | 10.7% | 3.3% | 76.7% | $0.0019 | 14.8 s |
+| **agent-sonnet** | **92.7%** | **7.3%** | 0.0% | 88.7% | $0.0351 | 12.6 s |
+| closed-book (Sonnet, no documents) | 84.7% | 13.3% | 2.0% | n/a | $0.0075 | 7.2 s |
+| oracle-page (Sonnet, given the page) | 94.0% | 6.0% | 0.0% | n/a | $0.0119 | 6.3 s |
 
 Accuracy by question type:
 
 | Setup | metrics-generated (50) | domain-relevant (50) | novel-generated (50) |
 |---|---|---|---|
-| agent-haiku | 96.0% | 82.0% | 78.0% |
-| agent-sonnet | 98.0% | 90.0% | 88.0% |
-| closed-book | 98.0% | 88.0% | 64.0% |
+| agent-haiku | 96.0% | 82.0% | 80.0% |
+| agent-sonnet | 98.0% | 90.0% | 90.0% |
+| closed-book | 98.0% | 88.0% | 68.0% |
 | oracle-page | 98.0% | 90.0% | 94.0% |
 
 Full tables are in [`runs/full/results.md`](runs/full/results.md). Every answer, with its judge verdict and
 reason, is in `runs/full/pred_*.jsonl`. Costs are the API-equivalent costs the Agent SDK reports at
-Anthropic list prices. The full run (600 answers plus 600 judge calls) cost about $12 and had 0 failed calls.
+Anthropic list prices. The full run (600 answers plus 600 judge calls) cost about $12 and had 0 failed calls. The three questions above were re-run in all four setups after the
+company line was added (about $0.24); the other 147 answers are from the original run.
 
 ### What the numbers say
 
-- **Reading the filings beats answering from memory: 92.0% vs 83.3%.** Both setups use the same model (Claude
+- **Reading the filings beats answering from memory: 92.7% vs 84.7%.** Both setups use the same model (Claude
   Sonnet 5.5). The only difference is that the agent can search and read the filings, while the closed-book
   setup answers from what the model remembers. On the same questions, the agent
-  was right on 14 that closed-book got wrong, and closed-book was right on 1 that the agent got wrong (exact
-  McNemar test, p = 0.001). The gap is largest on the "novel-generated" questions (88% vs 64%). These need a
+  was right on 13 that closed-book got wrong, and closed-book was right on 1 that the agent got wrong (exact
+  McNemar test, p = 0.002). The gap is largest on the "novel-generated" questions (90% vs 68%). These need a
   specific detail from a specific filing, such as a segment figure, a guidance change or a footnote.
-- **Every Sonnet agent answer carries a checked source.** All 149 answered questions cite at least one page
-  the agent actually read. Closed-book answers have no source, and in 136 of 150 the model itself says the
+- **Every Sonnet agent answer carries a checked source.** All 150 answered questions cite at least one page
+  the agent actually read. Closed-book answers have no source, and in 139 of 150 the model itself says the
   figures are from memory and unchecked.
 - **The agent is close to the oracle.** Given the exact evidence page, Sonnet scores 94.0%. The gap to the
-  agent (2 points: 3 questions vs 0) is not statistically significant (p = 0.25). Of the Sonnet agent's 12
+  agent (1.3 points: 2 questions vs 0) is not statistically significant (p = 0.50). Of the Sonnet agent's 11
   misses, 9 were also missed when Sonnet was handed the exact page. So most remaining errors come from
   interpretation, not retrieval. For example, two misses compute working capital a different way from the
   reference answer.
 - **Haiku is the cheap option, not the accurate one.** The Haiku agent costs 18× less per question than the
-  Sonnet agent ($0.0019 vs $0.0351). It scores 85.3%, which is not significantly different from closed-book
-  (p = 0.65). Sonnet beats Haiku 10–0 on the questions where they disagree (p = 0.002).
-- **The citation check catches real problems.** It dropped citations of unread pages in 30 of 150 Haiku
+  Sonnet agent ($0.0019 vs $0.0351). It scores 86.0%, which is not significantly different from closed-book
+  (p = 0.82). Sonnet beats Haiku 10–0 on the questions where they disagree (p = 0.002).
+- **The citation check catches real problems.** It dropped citations of unread pages in 31 of 150 Haiku
   answers and in 8 of 150 Sonnet answers.
 
 All p-values above are exact McNemar tests from `python scripts/significance.py runs/full`; the output for
@@ -102,7 +106,7 @@ this run is in [`runs/full/significance.md`](runs/full/significance.md).
 ### Limits, stated plainly
 
 - **Memorization.** FinanceBench (2023) uses public 2015–2023 filings, and current models have clearly seen
-  many of them: closed-book Sonnet scores 83.3% and recalls exact figures. These results measure the agent
+  many of them: closed-book Sonnet scores 84.7% and recalls exact figures. These results measure the agent
   on documents the model partly knows. A test on filings published after the model's training cutoff would
   isolate retrieval better. It is not done here.
 - **The judge is an LLM from the same model family as two of the setups.** Its agreement with the
@@ -124,7 +128,7 @@ python -m sec_agent.agent "What is 3M's FY2018 capital expenditure in USD millio
 python -m sec_agent.evaluate --systems agent-haiku --limit 12 --out runs/smoke     # quick check
 python -m sec_agent.evaluate --systems agent-haiku,agent-sonnet,closed-book,oracle-page --out runs/full
 python scripts/significance.py runs/full           # paired significance tests from saved answers
-pytest -q                                          # 47 unit tests; no PDFs, data or login needed
+pytest -q                                          # 48 unit tests; no PDFs, data or login needed
 ```
 
 The eval writes each answer as soon as it is graded. Re-running with the same `--out` resumes where it

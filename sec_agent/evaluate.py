@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import json
 import random
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,26 @@ ORACLE_PROMPT = ("You are a financial analyst. Answer the question using only th
                  "set status to not_found.")
 
 
+# Short forms some questions use instead of the company's name.
+COMPANY_SHORT_FORMS = {"American Express": "amex", "Johnson & Johnson": "jnj", "JPMorgan": "jpm"}
+
+
+def names_company(question: str, company: str) -> bool:
+    """True if the question mentions the company (its first word, or a known short form)."""
+    q = question.lower()
+    first = re.split(r"[^a-z0-9]+", company.lower())[0]
+    short = COMPANY_SHORT_FORMS.get(company)
+    return first in q or (short is not None and short in q)
+
+
+def question_text(q: dict[str, Any]) -> str:
+    """The question as the systems see it. A few FinanceBench questions never name the company
+    (3 of the 150); for those, the company is added, as an analyst asking would know it."""
+    if names_company(q["question"], q["company"]):
+        return q["question"]
+    return f"{q['question']}\n(Company: {q['company']})"
+
+
 def load_questions(path: Path = QUESTIONS) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -68,13 +89,13 @@ def pick(questions: list[dict[str, Any]], limit: int | None, seed: int) -> list[
 async def run_baseline(kind: str, q: dict[str, Any], backend: LLMBackend, store: FilingStore) -> dict[str, Any]:
     start = time.perf_counter()
     if kind == "closed-book":
-        system, prompt = CLOSED_BOOK_PROMPT, q["question"]
+        system, prompt = CLOSED_BOOK_PROMPT, question_text(q)
     else:
         pages = []
         for ev in q["evidence"]:
             filing = store.get(ev["doc_name"])
             pages.append(f"[{ev['doc_name']}, page {ev['evidence_page_num']}]\n{filing.pages[ev['evidence_page_num']]}")
-        system, prompt = ORACLE_PROMPT, "FILING PAGES:\n" + "\n\n".join(pages) + f"\n\nQUESTION:\n{q['question']}"
+        system, prompt = ORACLE_PROMPT, "FILING PAGES:\n" + "\n\n".join(pages) + f"\n\nQUESTION:\n{question_text(q)}"
     res = await backend.complete(model="sonnet", system=system, prompt=prompt, schema=BASELINE_SCHEMA, effort="medium")
     data = res.data or {}
     return {"status": data.get("status", "error") if res.ok else "error", "answer": data.get("answer", ""),
@@ -104,7 +125,7 @@ async def run_system(system: str, questions: list[dict[str, Any]], out_dir: Path
             if auth_failures >= 3:
                 return
             if system.startswith("agent-"):
-                rec = await answer_question(q["question"], model=system.split("-", 1)[1], store=store,
+                rec = await answer_question(question_text(q), model=system.split("-", 1)[1], store=store,
                                             tracer=tracer, cli_path=getattr(backend, "cli_path", None))
             else:
                 rec = await run_baseline(system, q, backend, store)
